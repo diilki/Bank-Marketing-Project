@@ -136,6 +136,28 @@ def dashboard():
     if not 1 <= limit <= 50 or offset < 0:
         return jsonify(error="Pagination values are outside the allowed range."), 400
 
+    search = request.args.get("search", "").strip()
+    if len(search) > 100:
+        return jsonify(error="Search must be 100 characters or fewer."), 400
+
+    prediction_filter = request.args.get("prediction", "").strip().lower()
+    if prediction_filter not in {"", "yes", "no"}:
+        return jsonify(error="Prediction filter must be Yes or No."), 400
+
+    history_conditions = []
+    history_params = []
+    if search:
+        history_conditions.append(
+            "instr(lower(created_at || ' ' || prediction || ' ' || customer_data), lower(?)) > 0"
+        )
+        history_params.append(search)
+    if prediction_filter:
+        history_conditions.append("lower(prediction) = ?")
+        history_params.append(prediction_filter)
+    history_where = (
+        f"WHERE {' AND '.join(history_conditions)}" if history_conditions else ""
+    )
+
     database_path = current_app.config["DATABASE_PATH"]
     with database_connection(database_path) as connection:
         counts = connection.execute(
@@ -147,14 +169,18 @@ def dashboard():
             FROM predictions
             """
         ).fetchone()
+        history_total = connection.execute(
+            f"SELECT COUNT(*) AS total FROM predictions {history_where}",
+            history_params,
+        ).fetchone()["total"]
         rows = connection.execute(
-            """
+            f"""
             SELECT id, created_at, prediction, customer_data
-            FROM predictions
+            FROM predictions {history_where}
             ORDER BY id DESC
             LIMIT ? OFFSET ?
             """,
-            (limit, offset),
+            (*history_params, limit, offset),
         ).fetchall()
 
     history = [
@@ -170,6 +196,7 @@ def dashboard():
         total_predictions=counts["total"],
         yes_predictions=counts["yes_count"],
         no_predictions=counts["no_count"],
+        history_total=history_total,
         offset=offset,
         limit=limit,
         history=history,

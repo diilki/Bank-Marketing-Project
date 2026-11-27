@@ -7,7 +7,7 @@ Bankwise is a local web application for estimating whether a bank customer may s
 - Admin sign-in backed by Flask sessions
 - Customer profile form with input validation
 - Subscription predictions from the included scikit-learn model
-- Dashboard with prediction totals and saved customer records
+- Dashboard with prediction totals, searchable customer records, and prediction filters
 - SQLite history stored locally by the backend
 - React and Vite frontend with a development proxy to Flask
 

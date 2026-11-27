@@ -6,8 +6,10 @@ import {
   ChevronRight,
   CircleHelp,
   Landmark,
+  ListFilter,
   LogOut,
   RefreshCw,
+  Search,
   ShieldCheck,
   Users,
 } from 'lucide-react'
@@ -49,6 +51,18 @@ function AdminDashboard() {
   const [offset, setOffset] = useState(0)
   const [refreshNumber, setRefreshNumber] = useState(0)
   const [loggingOut, setLoggingOut] = useState(false)
+  const [searchInput, setSearchInput] = useState('')
+  const [searchQuery, setSearchQuery] = useState('')
+  const [predictionFilter, setPredictionFilter] = useState('')
+
+  useEffect(() => {
+    const timeout = window.setTimeout(() => {
+      setOffset(0)
+      setSearchQuery(searchInput.trim())
+    }, 250)
+
+    return () => window.clearTimeout(timeout)
+  }, [searchInput])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -57,8 +71,15 @@ function AdminDashboard() {
       setLoading(true)
       setError('')
       try {
+        const params = new URLSearchParams({
+          limit: String(PAGE_SIZE),
+          offset: String(offset),
+        })
+        if (searchQuery) params.set('search', searchQuery)
+        if (predictionFilter) params.set('prediction', predictionFilter)
+
         const response = await fetch(
-          `${apiUrl('/admin/dashboard')}?limit=${PAGE_SIZE}&offset=${offset}`,
+          `${apiUrl('/admin/dashboard')}?${params}`,
           { credentials: 'include', signal: controller.signal },
         )
         const result = await response.json()
@@ -88,7 +109,7 @@ function AdminDashboard() {
 
     loadDashboard()
     return () => controller.abort()
-  }, [offset, refreshNumber])
+  }, [offset, predictionFilter, refreshNumber, searchQuery])
 
   async function handleLogout() {
     setLoggingOut(true)
@@ -110,8 +131,9 @@ function AdminDashboard() {
   const total = dashboard?.total_predictions ?? 0
   const yesCount = dashboard?.yes_predictions ?? 0
   const noCount = dashboard?.no_predictions ?? 0
+  const historyTotal = dashboard?.history_total ?? total
   const hasPreviousPage = offset > 0
-  const hasNextPage = offset + (dashboard?.history.length ?? 0) < total
+  const hasNextPage = offset + (dashboard?.history.length ?? 0) < historyTotal
 
   return (
     <div className="admin-page">
@@ -200,7 +222,35 @@ function AdminDashboard() {
               <h2>Recent customer records</h2>
               <p>Customer details are stored locally in the backend SQLite database.</p>
             </div>
-            <span className="history-count">{total} {total === 1 ? 'record' : 'records'}</span>
+          </div>
+
+          <div className="history-toolbar">
+            <label className="history-search">
+              <Search size={17} aria-hidden="true" />
+              <span className="sr-only">Search customer records</span>
+              <input
+                onChange={(event) => setSearchInput(event.target.value)}
+                placeholder="Search customers, jobs, outcomes…"
+                type="search"
+                value={searchInput}
+              />
+            </label>
+            <label className="history-filter">
+              <ListFilter size={16} aria-hidden="true" />
+              <span className="sr-only">Filter by prediction</span>
+              <select
+                onChange={(event) => {
+                  setPredictionFilter(event.target.value)
+                  setOffset(0)
+                }}
+                value={predictionFilter}
+              >
+                <option value="">All predictions</option>
+                <option value="yes">Likely to subscribe</option>
+                <option value="no">Unlikely to subscribe</option>
+              </select>
+            </label>
+            <span className="history-count">{historyTotal} {historyTotal === 1 ? 'record' : 'records'}</span>
           </div>
 
           {loading && !dashboard ? (
@@ -258,7 +308,7 @@ function AdminDashboard() {
               </div>
               <div className="history-pagination">
                 <span>
-                  Showing {total ? offset + 1 : 0}–{Math.min(offset + PAGE_SIZE, total)} of {total}
+                  Showing {historyTotal ? offset + 1 : 0}–{Math.min(offset + PAGE_SIZE, historyTotal)} of {historyTotal}
                 </span>
                 <div>
                   <button
@@ -284,7 +334,23 @@ function AdminDashboard() {
             </>
           ) : (
             <div className="admin-empty-state">
-              No prediction records yet. Submit a customer profile to see it here.
+              {searchQuery || predictionFilter
+                ? 'No records match these search and filter settings.'
+                : 'No prediction records yet. Submit a customer profile to see it here.'}
+              {(searchQuery || predictionFilter) && (
+                <button
+                  className="button button-secondary clear-filters-button"
+                  onClick={() => {
+                    setSearchInput('')
+                    setSearchQuery('')
+                    setPredictionFilter('')
+                    setOffset(0)
+                  }}
+                  type="button"
+                >
+                  Clear search and filters
+                </button>
+              )}
             </div>
           )}
         </section>

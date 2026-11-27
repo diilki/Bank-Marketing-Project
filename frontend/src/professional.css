@@ -466,6 +466,72 @@ h1 {
   background: #f4f7fb;
 }
 
+.history-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 23px 17px;
+}
+
+.history-search,
+.history-filter {
+  min-height: 42px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 0 12px;
+  color: #75879c;
+  background: #fbfcfe;
+  border: 1px solid #dfe7ef;
+  border-radius: 9px;
+}
+
+.history-search {
+  width: min(430px, 100%);
+}
+
+.history-search:focus-within,
+.history-filter:focus-within {
+  background: #fff;
+  border-color: #80a9d7;
+  box-shadow: 0 0 0 3px rgba(52, 125, 206, 0.1);
+}
+
+.history-search input,
+.history-filter select {
+  width: 100%;
+  min-width: 0;
+  height: 40px;
+  color: #29445e;
+  background: transparent;
+  border: 0;
+  outline: none;
+  font: inherit;
+  font-size: 12px;
+}
+
+.history-search input::placeholder {
+  color: #99a7b7;
+}
+
+.history-filter {
+  width: min(230px, 100%);
+}
+
+.history-filter select {
+  cursor: pointer;
+}
+
+.history-toolbar .history-count {
+  margin-left: auto;
+}
+
+.clear-filters-button {
+  display: flex;
+  width: fit-content;
+  margin: 14px auto 0;
+}
+
 @media (max-width: 1000px) {
   .admin-auth-shell {
     grid-template-columns: minmax(0, 0.9fr) minmax(420px, 1.1fr);
@@ -609,6 +675,19 @@ h1 {
 
   .admin-table td {
     font-size: 10px;
+  }
+
+  .history-toolbar {
+    flex-wrap: wrap;
+    padding: 0 14px 14px;
+  }
+
+  .history-search {
+    width: 100%;
+  }
+
+  .history-filter {
+    flex: 1;
   }
 
   .page-footer {
