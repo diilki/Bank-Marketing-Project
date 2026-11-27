@@ -11,6 +11,21 @@ Bankwise is a local web application for estimating whether a bank customer may s
 - SQLite history stored locally by the backend
 - React and Vite frontend with a development proxy to Flask
 
+## Dataset
+
+The model is based on the [UCI Bank Marketing dataset](https://archive.ics.uci.edu/dataset/222/bank%2Bmarketing), which records phone-based direct marketing campaigns for a Portuguese bank. The full `bank-full` variant contains 45,211 customer records and the prediction target `y`, indicating whether a customer subscribed to a term deposit (`yes` or `no`). UCI lists 16 input attributes for this variant.
+
+The application collects a subset of 14 source attributes. The original dataset also includes `duration` (call length) and `campaign` (number of contacts in the current campaign); those fields are not entered in this form.
+
+| Category | Fields |
+| --- | --- |
+| Customer profile | `age`, `job`, `marital`, `education` |
+| Banking details | `default`, `balance`, `housing`, `loan` |
+| Current contact | `contact`, `day`, `month` |
+| Previous contact history | `pdays`, `previous`, `poutcome` |
+
+`unknown` is a category value in the source data. For `pdays`, this application accepts `999` to mean the customer has never been contacted; the backend converts that value and adds a derived `previously_contacted` feature before prediction. The source CSV is not included in this repository; the fitted model and preprocessor are included under `backend/model_artifacts/`.
+
 ## Requirements
 
 - Python 3.12 recommended
