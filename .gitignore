@@ -1,0 +1,25 @@
+# Python environments and generated files
+.venv/
+backend/.venv/
+__pycache__/
+*.py[cod]
+
+# Local configuration and credentials
+backend/.env
+frontend/.env
+frontend/.env.*
+!frontend/.env.example
+
+# Local prediction history and logs
+backend/data/
+*.log
+
+# Frontend dependencies and build output
+frontend/node_modules/
+frontend/dist/
+
+# IDE and operating system files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
