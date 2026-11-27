@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   ArrowDownToLine,
   ArrowRight,
+  Eye,
   ChevronLeft,
   ChevronRight,
   CircleHelp,
@@ -12,6 +13,7 @@ import {
   Search,
   ShieldCheck,
   Users,
+  X,
 } from 'lucide-react'
 import { apiUrl } from '../services/api.js'
 
@@ -54,6 +56,9 @@ function AdminDashboard() {
   const [searchInput, setSearchInput] = useState('')
   const [searchQuery, setSearchQuery] = useState('')
   const [predictionFilter, setPredictionFilter] = useState('')
+  const [selectedRecord, setSelectedRecord] = useState(null)
+  const dialogRef = useRef(null)
+  const returnFocusRef = useRef(null)
 
   useEffect(() => {
     const timeout = window.setTimeout(() => {
@@ -63,6 +68,49 @@ function AdminDashboard() {
 
     return () => window.clearTimeout(timeout)
   }, [searchInput])
+
+  useEffect(() => {
+    if (!selectedRecord) return undefined
+
+    const focusableSelector = 'button:not(:disabled), [href], input:not(:disabled), select:not(:disabled), [tabindex]:not([tabindex="-1"])'
+    const focusableElements = dialogRef.current?.querySelectorAll(focusableSelector)
+    const firstFocusable = focusableElements?.[0]
+    const lastFocusable = focusableElements?.[focusableElements.length - 1]
+
+    firstFocusable?.focus()
+
+    function closeOnKeydown(event) {
+      if (event.key === 'Escape') {
+        setSelectedRecord(null)
+        window.requestAnimationFrame(() => returnFocusRef.current?.focus())
+        return
+      }
+
+      if (event.key === 'Tab' && firstFocusable && lastFocusable) {
+        if (event.shiftKey && document.activeElement === firstFocusable) {
+          event.preventDefault()
+          lastFocusable.focus()
+        } else if (!event.shiftKey && document.activeElement === lastFocusable) {
+          event.preventDefault()
+          firstFocusable.focus()
+        }
+      }
+    }
+
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    window.addEventListener('keydown', closeOnKeydown)
+
+    return () => {
+      document.body.style.overflow = previousOverflow
+      window.removeEventListener('keydown', closeOnKeydown)
+    }
+  }, [selectedRecord])
+
+  function closeRecordDetails() {
+    setSelectedRecord(null)
+    window.requestAnimationFrame(() => returnFocusRef.current?.focus())
+  }
 
   useEffect(() => {
     const controller = new AbortController()
@@ -289,17 +337,17 @@ function AdminDashboard() {
                           </span>
                         </td>
                         <td>
-                          <details className="record-details">
-                            <summary>View all</summary>
-                            <dl>
-                              {Object.entries(record.customer_data).map(([field, value]) => (
-                                <div key={field}>
-                                  <dt>{FIELD_LABELS[field] || field}</dt>
-                                  <dd>{formatCustomerValue(field, value)}</dd>
-                                </div>
-                              ))}
-                            </dl>
-                          </details>
+                          <button
+                            className="record-details-button"
+                            onClick={(event) => {
+                              returnFocusRef.current = event.currentTarget
+                              setSelectedRecord(record)
+                            }}
+                            type="button"
+                          >
+                            <Eye size={15} />
+                            View details
+                          </button>
                         </td>
                       </tr>
                     ))}
@@ -360,6 +408,69 @@ function AdminDashboard() {
           <span>Admin access · Local prediction history</span>
         </footer>
       </main>
+      {selectedRecord && (
+        <div
+          className="record-modal-backdrop"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) closeRecordDetails()
+          }}
+        >
+          <section
+            aria-labelledby="record-modal-title"
+            aria-modal="true"
+            className="record-modal"
+            ref={dialogRef}
+            role="dialog"
+            tabIndex={-1}
+          >
+            <header className="record-modal-header">
+              <div>
+                <span className="card-overline">CUSTOMER PROFILE</span>
+                <h2 id="record-modal-title">
+                  {selectedRecord.customer_data.age} · {selectedRecord.customer_data.job}
+                </h2>
+                <p>
+                  {selectedRecord.customer_data.marital} · {selectedRecord.customer_data.education}
+                  <span>Added {formatTimestamp(selectedRecord.created_at)}</span>
+                </p>
+              </div>
+              <div className="record-modal-actions">
+                <span className={`prediction-pill prediction-${selectedRecord.prediction.toLowerCase()}`}>
+                  {selectedRecord.prediction === 'Yes' ? 'Likely to subscribe' : 'Unlikely to subscribe'}
+                </span>
+                <button
+                  aria-label="Close customer details"
+                  className="record-modal-close"
+                  onClick={closeRecordDetails}
+                  type="button"
+                >
+                  <X size={18} />
+                </button>
+              </div>
+            </header>
+            <div className="record-modal-content">
+              <dl className="record-modal-grid">
+                {Object.entries(selectedRecord.customer_data).map(([field, value]) => (
+                  <div className="record-detail-item" key={field}>
+                    <dt>{FIELD_LABELS[field] || field}</dt>
+                    <dd>{formatCustomerValue(field, value)}</dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+            <footer className="record-modal-footer">
+              <span>Prediction record #{selectedRecord.id}</span>
+              <button
+                className="button button-secondary"
+                onClick={closeRecordDetails}
+                type="button"
+              >
+                Close details
+              </button>
+            </footer>
+          </section>
+        </div>
+      )}
     </div>
   )
 }
